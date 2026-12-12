@@ -12,6 +12,7 @@ import "../../assets/css/admin/WasteMobileNotebook.css";
 import "../../assets/css/sidebar.css";
 import "../../assets/css/sidebar-collapse.css";
 import WasteLanyard from "../../components/admin/WasteLanyard";
+import WasteEntryDetails, { shortSpoilageNote } from "../../components/admin/WasteEntryDetails.jsx";
 import { dateTimeFormat } from "../../../shared/intlCache.js";
 
 const WASTE_SCOPES = [
@@ -116,6 +117,13 @@ function AdminWasteTracker() {
   const [undoReason, setUndoReason] = useState("");
   const [undoBusy, setUndoBusy] = useState(false);
   const [undoError, setUndoError] = useState("");
+  const [detailEntry, setDetailEntry] = useState(null);
+  const closeDetails = useCallback(() => setDetailEntry(null), []);
+  const openDetailsFromCard = (event, entry) => {
+    // Undo and its form sit inside the card: those clicks are not a request for details.
+    if (event.target.closest("button, form, input, a")) return;
+    setDetailEntry(entry);
+  };
 
   useEffect(() => {
     const query = window.matchMedia("(max-width: 800px)");
@@ -284,19 +292,34 @@ function AdminWasteTracker() {
                 return (
                   <li key={entry.id} className={`wm-entry${entry.isReversed ? " is-undone" : ""}`}>
                     <span className={`wm-reason ${reasonTapeClass(entry.wasteReason)}`}>{reason.label}</span>
-                    <div className="wm-slip" style={{ clipPath: slipPolygon(hashSeed(entry.id), index % 2 === 1) }}>
+                    <div
+                      className="wm-slip wm-slip-open"
+                      style={{ clipPath: slipPolygon(hashSeed(entry.id), index % 2 === 1) }}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`See details for ${entry.itemName || "this entry"}`}
+                      onClick={(event) => openDetailsFromCard(event, entry)}
+                      onKeyDown={(event) => {
+                        if (event.target !== event.currentTarget) return;
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          setDetailEntry(entry);
+                        }
+                      }}
+                    >
                       <div className="wm-e1">
                         <strong title={entry.itemName}>{entry.itemName || "Unknown ingredient"}</strong>
                         {!entry.orderId && <span className="wm-qty">{formatWasteQty(entry.deductedQuantity, entry.unit)}</span>}
                       </div>
-                      {entry.orderId && <span className="wm-order">Order #{entry.orderNumber || entry.orderId}</span>}
+                      {entry.orderId && <span className="wm-order"><span aria-hidden="true">🧾</span> Order #{entry.orderNumber || entry.orderId}</span>}
                       <div className="wm-e2">
                         {entry.isReversed && <span className="wm-stamp">undone</span>}
                         <span className="wm-cost"><small>cost</small>₱{Number(entry.wasteValue || 0).toFixed(2)}</span>
                       </div>
-                      {entry.note && <span className="wm-note">“{entry.note}”</span>}
+                      {entry.note && <span className="wm-note">“{shortSpoilageNote(entry)}”</span>}
                       <div className="wm-e3">
                         <span className="wm-when">{formatWasteDateTime(entry.timestamp)} · by {entry.actor || "Staff"}</span>
+                        <span className="wm-peek" aria-hidden="true">details ›</span>
                         {!entry.isReversed && !entry.orderId && (
                           <button
                             type="button"
@@ -502,6 +525,8 @@ function AdminWasteTracker() {
         </div>
       </main>
       )}
+
+      <WasteEntryDetails entry={detailEntry} onClose={closeDetails} formatDateTime={formatWasteDateTime} />
 
       <LogWasteModal
         isOpen={showWasteModal}
