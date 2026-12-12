@@ -82,6 +82,8 @@ function InventoryProvider({ children }) {
     if (merged.to) query.set("to", merged.to);
     if (merged.page) query.set("page", String(merged.page));
     if (merged.limit) query.set("limit", String(merged.limit));
+    // Spoilage saved when a cashier voids or reverts an item ("keep deducted") lives on the order.
+    query.set("includeOrderSpoilage", "true");
     setWasteLogsLoading(true);
     try {
       let data = await apiRequest(`/inventory/waste-logs?${query.toString()}`);

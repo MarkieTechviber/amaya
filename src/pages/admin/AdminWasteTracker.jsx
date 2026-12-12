@@ -287,7 +287,9 @@ function AdminWasteTracker() {
                     <div className="wm-slip" style={{ clipPath: slipPolygon(hashSeed(entry.id), index % 2 === 1) }}>
                       <div className="wm-e1">
                         <strong title={entry.itemName}>{entry.itemName || "Unknown ingredient"}</strong>
-                        <span className="wm-qty">{formatWasteQty(entry.deductedQuantity, entry.unit)}</span>
+                        <span className="wm-qty">
+                          {entry.orderId ? `order #${entry.orderNumber || entry.orderId}` : formatWasteQty(entry.deductedQuantity, entry.unit)}
+                        </span>
                       </div>
                       <div className="wm-e2">
                         {entry.isReversed && <span className="wm-stamp">undone</span>}
@@ -296,7 +298,7 @@ function AdminWasteTracker() {
                       {entry.note && <span className="wm-note">“{entry.note}”</span>}
                       <div className="wm-e3">
                         <span className="wm-when">{formatWasteDateTime(entry.timestamp)} · by {entry.actor || "Staff"}</span>
-                        {!entry.isReversed && (
+                        {!entry.isReversed && !entry.orderId && (
                           <button
                             type="button"
                             className="wm-undo"

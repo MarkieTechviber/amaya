@@ -381,7 +381,10 @@ router.get("/waste-logs", requireAuth, requireRole("admin", "staff"), async (req
   const conditions = ["m.movement_type = 'spoilage'"];
   const params = [];
 
-  if (String(includeOrderSpoilage || "").toLowerCase() !== "true") {
+  if (String(includeOrderSpoilage || "").toLowerCase() === "true") {
+    // Waste log entries plus spoilage kept on voided or reverted orders.
+    conditions.push("(m.order_id IS NOT NULL OR m.waste_reason IS NOT NULL)");
+  } else {
     conditions.push("m.order_id IS NULL");
     conditions.push("m.waste_reason IS NOT NULL");
   }
@@ -475,8 +478,7 @@ router.get("/waste-logs", requireAuth, requireRole("admin", "staff"), async (req
             COALESCE(SUM(COALESCE(m.batch_cost, 0)), 0) AS today_loss
        FROM inventory_movements m
       WHERE m.movement_type = 'spoilage'
-        AND m.order_id IS NULL
-        AND m.waste_reason IS NOT NULL
+        AND (m.order_id IS NOT NULL OR m.waste_reason IS NOT NULL)
         AND m.reversed_by_movement_id IS NULL
         AND m.created_at >= ?
         AND m.created_at <= ?`,
@@ -495,8 +497,7 @@ router.get("/waste-logs", requireAuth, requireRole("admin", "staff"), async (req
          FROM inventory_movements m
          LEFT JOIN inventory_items ii ON ii.id = m.inventory_item_id
         WHERE m.movement_type = 'spoilage'
-          AND m.order_id IS NULL
-          AND m.waste_reason IS NOT NULL
+          AND (m.order_id IS NOT NULL OR m.waste_reason IS NOT NULL)
           AND m.reversed_by_movement_id IS NULL
           AND m.created_at >= ?
           AND m.created_at <= ?
