@@ -289,9 +289,9 @@ function AdminWasteTracker() {
                         <strong title={entry.itemName}>{entry.itemName || "Unknown ingredient"}</strong>
                         {!entry.orderId && <span className="wm-qty">{formatWasteQty(entry.deductedQuantity, entry.unit)}</span>}
                       </div>
+                      {entry.orderId && <span className="wm-order">Order #{entry.orderNumber || entry.orderId}</span>}
                       <div className="wm-e2">
                         {entry.isReversed && <span className="wm-stamp">undone</span>}
-                        {entry.orderId && <span className="wm-order">Order #{entry.orderNumber || entry.orderId}</span>}
                         <span className="wm-cost"><small>cost</small>₱{Number(entry.wasteValue || 0).toFixed(2)}</span>
                       </div>
                       {entry.note && <span className="wm-note">“{entry.note}”</span>}
